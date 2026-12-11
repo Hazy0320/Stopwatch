@@ -1,0 +1,45 @@
+name: Build Windows exe
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:   # Actions タブから手動実行も可能
+
+permissions:
+  contents: write      # タグ push 時に Release へ添付するため
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller
+
+      - name: Build install.exe
+        run: python -m PyInstaller --onefile --console --name install install.py
+
+      - name: Build stopwatch.exe
+        run: python -m PyInstaller --onefile --console --name stopwatch stopwatch.py
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: stopwatch-tool
+          path: |
+            dist/install.exe
+            dist/stopwatch.exe
+
+      - name: Attach to GitHub Release (tag push only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/install.exe
+            dist/stopwatch.exe
